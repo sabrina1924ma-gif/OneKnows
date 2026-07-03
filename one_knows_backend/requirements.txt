@@ -1,0 +1,31 @@
+# FastAPI + 寮傛
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+
+# 鏁版嵁搴?sqlalchemy[asyncio]==2.0.36
+aiosqlite==0.20.0         # SQLite 寮傛椹卞姩堟湰鍦板紑鍙戠敤?asyncpg==0.30.0            # PostgreSQL 寮傛椹卞姩堢敓浜х幆澧冪敤?alembic==1.14.1
+psycopg2-binary==2.9.10    # PostgreSQL 鍚屾椹卞姩圓lembic 杩佺Щ級
+
+# 閲囬泦
+beautifulsoup4==4.12.3
+lxml==5.3.0
+feedparser==6.0.11
+
+# 浠诲姟璋冨害
+apscheduler==3.11.0
+
+# LLM
+openai==1.58.1
+
+# 绠＄悊鍚庡彴
+sqladmin==0.20.1           # FastAPI 鑷姩熸垚绠＄悊鐣岄潰堥浂鍓嶇浠ｇ爜?
+# 宸ュ叿
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-multipart==0.0.19   # SQLAdmin 鐧诲綍琛ㄥ崟闇€瑕?pyyaml==6.0.2
+python-dateutil==2.9.0
+itsdangerous==2.2.0        # SQLAdmin session 鍔犲瘑
+
+# 寮€鍙?pytest==8.3.4
+pytest-asyncio==0.25.0
