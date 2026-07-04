@@ -1,14 +1,15 @@
-# OneKnows 淇℃伅婧愰厤缃枃浠?# v2: 绮剧畝涓?3 涓珮璐ㄩ噺淇℃伅婧?# 閮ㄧ讲鏃堕€氳繃 seed 鑴氭湰瀵煎叆鏁版嵁搴?
+# OneKnows source configuration.
+# Imported by seed.py.
+
 sources:
   - slug: github
     name: GitHub Trending
-    type: api
+    type: github
     url: https://api.github.com
     enabled: true
     crawl_interval: 1800
     config:
-      # v3: 姣忎釜 topic 鐙珛鎼滅储鍚庡悎骞跺幓閲嶏紙OR 璇箟夛紝涓嶅啀鏄?AND
-      #     板涓夌粍宸紓鍖栨椂闂寸獥鎼滅储堣缁嗚鏄庤 github.py 娉ㄩ噴?      topics:
+      topics:
         - ai
         - machine-learning
         - deep-learning
@@ -20,25 +21,26 @@ sources:
         - transformer
         - langchain
         - open-source
-      min_stars: 50           # topic 鎼滅储鐨勬渶浣?star 鏁?      max_per_topic: 12       # 姣忎釜 topic 鍙栧墠 12 涓?      fetch_readme: true      # 鑾峰彇 README 鍐呭浠ョ悊瑙ｉ」鐩疄闄呭伐浣?      readme_limit: 15        # 鏈€澶氳幏鍙?15 涓粨搴撶殑 README
-
-      # 鈹€鈹€ v3 宸紓鍖栨悳绱紙鏇夸唬鏃?search_trending?鈹€鈹€
-      search_weekly_new: true       # 杩?7 澶╁垱寤?+ 鈮?300 鏄燂紙鐖嗗彂鍨嬫柊椤圭洰?      weekly_new_days: 7
+      min_stars: 50
+      max_per_topic: 12
+      fetch_readme: true
+      readme_limit: 15
+      search_weekly_new: true
+      weekly_new_days: 7
       weekly_new_stars: 300
       weekly_new_per_page: 30
-
-      search_monthly_new: true      # 杩?30 澶╁垱寤?+ 鈮?500 鏄燂紙楂樻垚闀挎柊椤圭洰?      monthly_new_days: 30
+      search_monthly_new: true
+      monthly_new_days: 30
       monthly_new_stars: 500
       monthly_new_per_page: 30
-
-      search_weekly_active: true    # 杩?7 澶╂帹閫?+ 鈮?500 鏄燂紙鑰侀」鐩繎鏈熸椿璺冿級
+      search_weekly_active: true
       weekly_active_days: 7
       weekly_active_stars: 500
       weekly_active_per_page: 40
 
   - slug: reddit
     name: Reddit AI
-    type: api
+    type: reddit
     url: https://www.reddit.com
     enabled: true
     crawl_interval: 1800
@@ -55,7 +57,7 @@ sources:
 
   - slug: observer
     name: The Observer
-    type: html
+    type: observer
     url: https://observer.co.uk/tags/artificial-intelligence
     enabled: true
     crawl_interval: 3600
