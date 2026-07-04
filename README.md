@@ -27,10 +27,14 @@ Rules:
 
 ## Verification
 
+### Backend
+
 Create/sync the Python environment with uv:
 
 ```bash
+cd one_knows_backend
 uv sync --dev
+uv run --project .. python seed.py
 ```
 
 Run the acceptance checks:
@@ -45,9 +49,62 @@ Run the backend locally:
 uv run uvicorn app.main:app --app-dir one_knows_backend --host 0.0.0.0 --port 8000 --reload
 ```
 
+backend_base_url：
+
+```bash
+http://localhost:8000
+http://localhost:8000/docs
+http://localhost:8000/api/health
+http://localhost:8000/api/v1/knowledge-bases
+```
+
 Add dependencies only through uv:
 
 ```bash
 uv add <package>
 uv add --dev <package>
 ```
+
+### Frontend
+
+```powershell
+cd D:\Project\python\OneKnows\one_knows_frontend
+npm install
+npm run dev
+```
+
+frontend_base_url：
+
+```text
+http://localhost:5173
+```
+
+
+**Fixed startup process **
+
+```powershell
+cd D:\Project\python\OneKnows\one_knows_backend
+uv run --project .. uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+```powershell
+cd D:\Project\python\OneKnows\one_knows_frontend
+npm run dev
+```
+
+if Python dependencies change, run
+
+```powershell
+uv sync --dev
+```
+
+if npm dependencies change, run
+
+```powershell
+npm install
+```
+
+```powershell
+uv run --project .. python seed.py
+```
+if database change, run
