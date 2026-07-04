@@ -15,7 +15,9 @@ services:
     restart: unless-stopped
 
   backend:
-    build: ./one_knows_backend
+    build:
+      context: .
+      dockerfile: one_knows_backend/Dockerfile
     container_name: one-knows-backend
     depends_on:
       - db

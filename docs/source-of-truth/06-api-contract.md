@@ -28,6 +28,14 @@ The chat stream uses an OpenAI Responses-style event envelope:
 - `response.completed`
 - `response.failed`
 
+In `no_knowledge_base` mode, `response.created` includes:
+
+- `knowledge_base_id`
+- `mode: "no_knowledge_base"`
+- `intent`
+
+`citation.delta` must still be emitted, but its `citations` value is an empty array. If the model provider is not configured, the stream emits `response.failed` and does not emit `response.completed`.
+
 ## Example Event
 
 ```json
@@ -43,4 +51,3 @@ The chat stream uses an OpenAI Responses-style event envelope:
   }
 }
 ```
-

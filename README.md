@@ -38,3 +38,16 @@ Run the acceptance checks:
 ```bash
 uv run pytest one_knows_backend/tests
 ```
+
+Run the backend locally:
+
+```bash
+uv run uvicorn app.main:app --app-dir one_knows_backend --host 0.0.0.0 --port 8000 --reload
+```
+
+Add dependencies only through uv:
+
+```bash
+uv add <package>
+uv add --dev <package>
+```

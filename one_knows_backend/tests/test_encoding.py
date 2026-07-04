@@ -1,3 +1,5 @@
+import ast
+import subprocess
 from pathlib import Path
 
 
@@ -59,3 +61,41 @@ def test_text_files_are_utf8_without_bom_or_mojibake():
             assert char not in text, f"{path} contains mojibake codepoint U+{ord(char):04X}"
         for sequence in BAD_SEQUENCES:
             assert sequence not in text, f"{path} contains mojibake sequence"
+
+
+def test_tracked_python_files_parse():
+    files = subprocess.check_output(
+        ["git", "ls-files", "*.py"],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+
+    failures = []
+    for file in files:
+        path = ROOT / file
+        try:
+            ast.parse(path.read_text(encoding="utf-8"), filename=file)
+        except SyntaxError as exc:
+            failures.append(f"{file}:{exc.lineno}:{exc.offset}: {exc.msg}")
+
+    assert failures == []
+
+
+def test_backend_python_files_are_ascii():
+    files = subprocess.check_output(
+        ["git", "ls-files", "*.py"],
+        cwd=ROOT,
+        text=True,
+    ).splitlines()
+    files = [file for file in files if file.startswith("one_knows_backend/")]
+
+    failures = []
+    for file in files:
+        path = ROOT / file
+        text = path.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if any(ord(char) > 127 for char in line):
+                failures.append(f"{file}:{lineno}")
+                break
+
+    assert failures == []

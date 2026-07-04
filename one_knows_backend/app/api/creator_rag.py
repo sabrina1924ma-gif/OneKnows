@@ -1,16 +1,18 @@
-import asyncio
 import json
 from datetime import datetime, timezone
-from typing import Any
+from pathlib import Path
+from typing import Any, AsyncIterator
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from ..config import settings
 
 router = APIRouter(prefix="/api/v1", tags=["creator-rag"])
 
+PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "chat_system.md"
 
 KNOWLEDGE_BASES = {
     "career": {
@@ -26,6 +28,10 @@ KNOWLEDGE_BASES = {
 }
 
 INGEST_JOBS: dict[str, dict[str, Any]] = {}
+
+
+class ProviderNotConfigured(RuntimeError):
+    pass
 
 
 class ChatRequest(BaseModel):
@@ -59,20 +65,61 @@ def _sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+def _load_system_prompt() -> str:
+    return PROMPT_PATH.read_text(encoding="utf-8")
+
+
+def _detect_intent(question: str) -> str:
+    lowered = question.lower()
+    ingest_markers = ["ingest", "import", "upload", "transcript", "source", "crawl", "index"]
+    if any(marker in lowered for marker in ingest_markers):
+        return "ingest_help"
+    return "chat"
+
+
+async def _stream_provider_answer(*, question: str, knowledge_base_id: str) -> AsyncIterator[str]:
+    if not settings.DEEPSEEK_API_KEY:
+        raise ProviderNotConfigured("DEEPSEEK_API_KEY is not configured")
+
+    from openai import AsyncOpenAI
+
+    client = AsyncOpenAI(
+        api_key=settings.DEEPSEEK_API_KEY,
+        base_url=settings.DEEPSEEK_BASE_URL,
+    )
+    stream = await client.chat.completions.create(
+        model=settings.DEEPSEEK_MODEL,
+        messages=[
+            {"role": "system", "content": _load_system_prompt()},
+            {
+                "role": "user",
+                "content": (
+                    f"Knowledge base: {knowledge_base_id}\n"
+                    "Current local indexed evidence: none\n\n"
+                    f"Question: {question}"
+                ),
+            },
+        ],
+        temperature=0.2,
+        stream=True,
+    )
+
+    async for chunk in stream:
+        delta = chunk.choices[0].delta.content if chunk.choices else None
+        if delta:
+            yield delta
+
+
 def _validate_manifest(manifest: PluginManifest) -> list[str]:
     errors: list[str] = []
-
     if manifest.knowledge_base_id not in KNOWLEDGE_BASES:
         errors.append("knowledge_base_id must be one of: career, ai")
 
-    source = manifest.source
     for field in ["external_id", "title", "url"]:
-        if not source.get(field):
+        if not manifest.source.get(field):
             errors.append(f"source.{field} is required")
-
-    creator = manifest.creator
     for field in ["external_id", "display_name", "platform"]:
-        if not creator.get(field):
+        if not manifest.creator.get(field):
             errors.append(f"creator.{field} is required")
 
     previous_end = -1
@@ -82,7 +129,6 @@ def _validate_manifest(manifest: PluginManifest) -> list[str]:
         if item.start_ms < previous_end:
             errors.append(f"transcript[{index}] overlaps or is out of order")
         previous_end = item.end_ms
-
     return errors
 
 
@@ -97,9 +143,31 @@ async def chat(knowledge_base_id: str, request: ChatRequest):
 
     async def events():
         response_id = f"resp_{uuid4().hex}"
-        yield _sse("response.created", {"id": response_id, "knowledge_base_id": knowledge_base_id})
-        yield _sse("retrieval.started", {"id": response_id, "query": request.question})
-        yield _sse("retrieval.delta", {"id": response_id, "message": "mock retrieval: no indexed chunks yet"})
+        intent = _detect_intent(request.question)
+        yield _sse(
+            "response.created",
+            {
+                "id": response_id,
+                "knowledge_base_id": knowledge_base_id,
+                "mode": "no_knowledge_base",
+                "intent": intent,
+            },
+        )
+        yield _sse(
+            "retrieval.started",
+            {
+                "id": response_id,
+                "query": request.question,
+                "mode": "no_knowledge_base",
+            },
+        )
+        yield _sse(
+            "retrieval.delta",
+            {
+                "id": response_id,
+                "message": "No local knowledge base chunks are indexed yet.",
+            },
+        )
         yield _sse(
             "citation.delta",
             {
@@ -108,14 +176,38 @@ async def chat(knowledge_base_id: str, request: ChatRequest):
                 "citations": [],
             },
         )
-        yield _sse(
-            "response.output_text.delta",
-            {
-                "id": response_id,
-                "text": "No indexed creator transcripts are available yet.",
-            },
-        )
-        await asyncio.sleep(0)
+
+        try:
+            async for text in _stream_provider_answer(
+                question=request.question,
+                knowledge_base_id=knowledge_base_id,
+            ):
+                yield _sse("response.output_text.delta", {"id": response_id, "text": text})
+        except ProviderNotConfigured as exc:
+            yield _sse(
+                "response.failed",
+                {
+                    "id": response_id,
+                    "error": {
+                        "type": "provider_not_configured",
+                        "message": str(exc),
+                    },
+                },
+            )
+            return
+        except Exception as exc:
+            yield _sse(
+                "response.failed",
+                {
+                    "id": response_id,
+                    "error": {
+                        "type": "provider_error",
+                        "message": str(exc),
+                    },
+                },
+            )
+            return
+
         yield _sse("response.completed", {"id": response_id})
 
     return StreamingResponse(events(), media_type="text/event-stream")

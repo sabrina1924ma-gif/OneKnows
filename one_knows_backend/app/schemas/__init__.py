@@ -1,37 +1,8 @@
-from pydantic import BaseModel, Field
-from typing import Optional
 from datetime import datetime
+from typing import Optional
 from uuid import UUID
 
-
-# ===== 囩珷 =====
-
-class ArticleOut(BaseModel):
-    id: UUID
-    source_id: Optional[UUID] = None
-    source_name: Optional[str] = None
-    source_slug: Optional[str] = None
-    title: str
-    url: str
-    author: Optional[str] = None
-    summary: Optional[str] = None
-    published_at: Optional[datetime] = None
-    quality_score: Optional[float] = None
-    is_quality: bool = False
-    keywords: list[str] = Field(default_factory=list)
-    categories: list[str] = Field(default_factory=list)
-    quality_detail: Optional["QualityScoreOut"] = None
-    created_at: datetime
-
-    model_config = {"from_attributes": True}
-
-
-class ArticleListOut(BaseModel):
-    items: list[ArticleOut]
-    total: int
-    page: int
-    size: int
-    pages: int
+from pydantic import BaseModel, Field
 
 
 class QualityScoreOut(BaseModel):
@@ -50,7 +21,34 @@ class QualityScoreOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# ===== 淇℃伅婧?=====
+class ArticleOut(BaseModel):
+    id: UUID
+    source_id: Optional[UUID] = None
+    source_name: Optional[str] = None
+    source_slug: Optional[str] = None
+    title: str
+    url: str
+    author: Optional[str] = None
+    summary: Optional[str] = None
+    summary_cn: Optional[str] = None
+    published_at: Optional[datetime] = None
+    quality_score: Optional[float] = None
+    is_quality: bool = False
+    keywords: list[str] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
+    quality_detail: Optional[QualityScoreOut] = None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class ArticleListOut(BaseModel):
+    items: list[ArticleOut]
+    total: int
+    page: int
+    size: int
+    pages: int
+
 
 class SourceOut(BaseModel):
     id: UUID
@@ -61,7 +59,7 @@ class SourceOut(BaseModel):
     enabled: bool
     crawl_interval: int
     last_crawled_at: Optional[datetime] = None
-    article_count: Optional[int] = None  # 棰濆缁熻
+    article_count: Optional[int] = None
 
     model_config = {"from_attributes": True}
 
@@ -71,11 +69,9 @@ class SourceUpdate(BaseModel):
     crawl_interval: Optional[int] = None
 
 
-# ===== 鏃ユ姤 =====
-
 class DailyReportOut(BaseModel):
     id: UUID
-    report_date: str  # YYYY-MM-DD
+    report_date: str
     title: str
     content: str
     article_count: int
@@ -84,8 +80,6 @@ class DailyReportOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# ===== 鏀惰棌 =====
-
 class BookmarkOut(BaseModel):
     id: UUID
     article: ArticleOut
@@ -93,8 +87,6 @@ class BookmarkOut(BaseModel):
 
     model_config = {"from_attributes": True}
 
-
-# ===== 缁熻 =====
 
 class StatsOut(BaseModel):
     total_articles: int
@@ -105,13 +97,11 @@ class StatsOut(BaseModel):
     source_distribution: dict[str, int]
 
 
-# ===== 鍏抽敭璇嶇儹搴?=====
-
 class KeywordTrendOut(BaseModel):
     keyword: str
     article_count_7d: int
     article_count_30d: int
-    trend: str  # "up", "down", "stable", "new"
+    trend: str
 
 
 class CategoryInfo(BaseModel):

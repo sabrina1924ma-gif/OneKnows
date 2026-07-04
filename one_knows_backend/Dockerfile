@@ -1,21 +1,17 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 WORKDIR /app
 
-# 绯荤粺渚濊禆
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --locked --no-dev
 
-# Python 渚濊禆
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY one_knows_backend ./one_knows_backend
 
-# 搴旂敤浠ｇ爜
-COPY . .
+ENV PATH="/app/.venv/bin:$PATH"
+WORKDIR /app/one_knows_backend
 
-# 鏆撮湶绔彛
 EXPOSE 8000
 
-# 鍚姩鍛戒护
-CMD ["sh", "-c", "python seed.py && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "uv run --project /app python seed.py && uv run --project /app uvicorn app.main:app --host 0.0.0.0 --port 8000"]

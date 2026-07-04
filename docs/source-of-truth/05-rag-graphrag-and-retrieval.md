@@ -21,7 +21,7 @@ Graph output is never final evidence by itself. It can expand concepts, related 
 
 ## Answer Requirements
 
-Every answer must include:
+When indexed evidence exists, every grounded answer must include:
 
 - source chunk IDs
 - video or source links
@@ -29,7 +29,16 @@ Every answer must include:
 - related concepts
 - selected `knowledge_base_id`
 
+## No-Knowledge-Base Mode
+
+Before any transcript chunks are indexed, chat still runs in `no_knowledge_base` mode.
+In this mode the assistant may answer from general model knowledge, but it must:
+
+- disclose that no local knowledge-base evidence is available when that matters
+- emit `citation.delta` with an empty `citations` array
+- never invent local sources, transcript chunks, timestamps, creators, videos, or retrieval results
+- keep the selected `knowledge_base_id` in the event metadata
+
 ## Isolation Test
 
 A query in `career` must not retrieve chunks, graph nodes, graph edges, creators, or videos from `ai`, and vice versa.
-
